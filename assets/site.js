@@ -76,7 +76,7 @@ const scenes = {
     c.fillStyle = "#fff"; c.beginPath(); c.arc(cx, cy, R * .07 * open, 0, T); c.fill(); c.fillStyle = "#2d68e8"; c.beginPath(); c.arc(cx, cy, R * .042 * open, 0, T); c.fill();
   },
 
-  /* Dead Room: you are in the middle, zombies come from every side, each round is harder.
+  /* Zomgloom: you are in the middle, zombies come from every side, each round is harder.
      It plays itself on the home page. On the game's own page, visitors aim and click (or tap) to shoot. */
   zombies(c, w, h, s) {
     const T = Math.PI * 2, play = "play" in s.data, R = Math.min(w, h) * (play ? .42 : .47), cx = w / 2, cy = h * (play ? .55 : .53), u = Math.max(R * (play ? .092 : .115), 13), dt = s.dt || 0;
@@ -134,20 +134,26 @@ const scenes = {
     else { say(`Round ${z.round}`, cy - R * (z.wait ? .34 : .93), Math.max(17, R * (z.wait ? .15 : .07)), "#0e1930"); if (play && !z.mine) say(touch ? "Tap a zombie to play" : "Click a zombie to play", cy + R * .97, Math.max(16, R * .058), "#2d68e8"); }
   },
 
-  /* Risk: dots start in the hot corner and settle into the calm one. The cell under the pointer grows. */
-  risk(c, w, h, s) {
-    const n = 5, S = Math.min(w * (w > 620 ? .68 : .84), h * .74), g = S / n, ox = (w - S) * (w > 620 ? .62 : .5), oy = (h - S) / 2 + h * .02, open = clamp(s.t / 1.5);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const heat = (x + 1) * (n - y) / 25, cx = ox + (x + .5) * g, cy = oy + (y + .5) * g;
-      const near = clamp(1 - Math.hypot(cx - s.px, cy - s.py) / (g * 1.6)) * s.hot, k = ease(clamp(open * 2 - (x + n - 1 - y) / 8)), q = g * (.88 + near * .1) * k;
-      c.fillStyle = rgb([222,233,255], [45,104,232], clamp(heat * .95 + .06 * Math.sin(s.t * 1.2 + x + y)));
-      c.beginPath(); c.roundRect(cx - q / 2, cy - q / 2, q, q, q * (.2 + near * .3)); c.fill();
-    }
-    for (let i = 0; i < 6; i++) {
-      const p = ((s.t * .11 + i / 6) % 1), m = ease(clamp((p - .2) / .5)), a = clamp(p * 9) * clamp((1 - p) * 9);
-      const X = mix(4.5 - rnd(i) * 1.6, .5 + rnd(i + 9) * 1.7, m), Y = mix(.5 + rnd(i + 4) * 1.6, 4.5 - rnd(i + 7) * 1.4, m);
-      c.globalAlpha = a; c.fillStyle = "#0e1930"; c.strokeStyle = "#fff"; c.lineWidth = Math.max(2, g * .05);
-      c.beginPath(); c.arc(ox + X * g, oy + Y * g, g * .15 * a, 0, 7); c.fill(); c.stroke(); c.globalAlpha = 1;
+  /* Consulting: two companies hit the same disruption. One was prepared. Draws once, then stays still. */
+  curve(c, w, h, s) {
+    const lab = "labels" in s.data, x0 = w * (lab ? .03 : .09), x1 = w * (lab ? .93 : .91), y0 = h * (lab ? .19 : .13), y1 = h * (lab ? .73 : .87), X = t => mix(x0, x1, t), Y = v => mix(y0, y1, v);
+    const sm = t => t * t * (3 - 2 * t), k = clamp(s.t / 2.8), go = calm ? 1 : k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, r = Math.min(w, h) * .05;
+    const good = t => t < .33 ? mix(.6, .5, sm(t / .33)) : t < .46 ? mix(.5, .7, sm((t - .33) / .13)) : mix(.7, .12, Math.pow(sm((t - .46) / .54), .8));
+    const bad = t => t < .47 ? mix(.5, .87, sm((t - .33) / .14)) : mix(.87, .81, (t - .47) / .53);
+    c.save(); c.beginPath(); c.roundRect(x0, y0, x1 - x0, y1 - y0, r); c.clip();
+    ["#eaf1ff", "#dbe7ff", "#eaf1ff"].forEach((f, i) => { c.fillStyle = f; c.fillRect(X(i / 3), y0, (x1 - x0) / 3 + 1, y1 - y0); });
+    const line = (f, a, b) => { c.beginPath(); for (let i = 0; i <= 90; i++) { const t = mix(a, b, i / 90); i ? c.lineTo(X(t), Y(f(t))) : c.moveTo(X(t), Y(f(t))); } };
+    line(good, 0, go); c.lineTo(X(go), y1); c.lineTo(x0, y1); c.closePath(); c.fillStyle = "rgba(45,104,232,.2)"; c.fill();
+    const lw = Math.max(4, Math.min(w, h) * .014); c.lineCap = "round"; c.lineJoin = "round";
+    if (go > .33) { c.setLineDash([lw * .6, lw * 2.1]); c.lineWidth = lw * .8; c.strokeStyle = "#0e1930"; line(bad, .33, go); c.stroke(); c.setLineDash([]); }
+    c.lineWidth = lw; c.strokeStyle = "#2d68e8"; line(good, 0, go); c.stroke();
+    c.restore();
+    if (go > .33) { const p = ease(clamp((go - .33) * 9)), q = lw * 2 * p; c.fillStyle = "#fff"; c.strokeStyle = "#0e1930"; c.lineWidth = lw * .8; c.beginPath(); c.arc(X(.33), Y(.5), q, 0, 7); c.fill(); c.stroke(); }
+    const z = Math.max(14, Math.min(w * .027, 20)), txt = (t, x, y, col, wt, al, on) => { c.globalAlpha = clamp(on); c.font = `${wt} ${z}px Instrument, sans-serif`; c.textAlign = al; c.fillStyle = col; c.fillText(t, x, y); c.globalAlpha = 1; };
+    txt("Prepared", X(.77), Y(.19), "#1d4fc0", 600, "right", (go - .86) * 8); txt("Unprepared", X(.965), Y(.81) - z * .95, "#0e1930", 600, "right", (go - .86) * 8);
+    if (lab) {
+      txt("Disruption", X(.33), Y(.5) - lw * 4.5, "#0e1930", 600, "center", (go - .33) * 9);
+      [["Prepare", "Risk"], ["Recover", "Continuity"], ["Improve", "Excellence"]].forEach(([a, b], i) => { const x = X((i + .5) / 3), on = go * 3.2 - i; txt(a, x, y1 + z * 2, "#0e1930", 600, "center", on); txt(b, x, y1 + z * 3.4, "#52617d", 400, "center", on); });
     }
   },
 
@@ -204,17 +210,62 @@ if (!calm) {
   }), { threshold: .6 });
   $(".huge b").forEach(b => count.observe(b));
 }
-/* ---------- risk examples ---------- */
-$(".risks").forEach(box => {
-  const tabs = $("button", box), dot = $(".dot", box)[0], ghost = $(".ghost", box)[0], fix = $(".fix", box)[0];
-  const put = (el, x, y) => { el.style.setProperty("--x", x); el.style.setProperty("--y", y); };
-  const pick = i => {
-    const [a, b, c, d] = tabs[i].dataset.r.split(",");
-    tabs.forEach((t, k) => { t.setAttribute("aria-selected", k === i); t.tabIndex = k === i ? 0 : -1; });
-    dot.classList.remove("go"); put(dot, a, b); put(ghost, a, b); dot.getBoundingClientRect(); dot.classList.add("go"); put(dot, c, d);
-    fix.textContent = tabs[i].dataset.t; $("[role=tabpanel]", box)[0].setAttribute("aria-labelledby", "r" + i);
+/* ---------- consulting: 20-question self-assessment ----------
+   Each line: area, how much it counts (1 to 3), the question, what to do if the answer is no. */
+const QUIZ = [
+  ["Risk", 3, "Do you keep a written list of your main risks?", "Write down your main risks in one shared list."],
+  ["Risk", 3, "Does every main risk have a named owner?", "Give every main risk one named owner."],
+  ["Risk", 2, "Do you review your risks at least twice a year?", "Set a fixed date to review your risks, at least twice a year."],
+  ["Risk", 2, "Do you test whether your key controls really work?", "Test your key controls instead of assuming they work."],
+  ["Risk", 2, "Do you track warning signs, such as rising errors or complaints?", "Pick a few warning signs and track them every month."],
+  ["Risk", 2, "Are incidents and near misses reported and looked into?", "Make it easy to report incidents, and find the cause each time."],
+  ["Risk", 3, "Do payments need approval from a second person?", "Require a second person to approve payments."],
+  ["Risk", 3, "Do you limit who can reach sensitive systems and data?", "Limit access to sensitive systems and remove it when people leave."],
+  ["Continuity", 3, "Do you know which services must be back first after a disruption?", "Decide which services must come back first, and how fast."],
+  ["Continuity", 3, "Do you have a written plan for a major outage or crisis?", "Write a short plan for a major outage or crisis."],
+  ["Continuity", 2, "Have you tested that plan in the last 12 months?", "Run a practice exercise to test your plan."],
+  ["Continuity", 3, "Are your data backups tested by restoring them?", "Test your backups by actually restoring from them."],
+  ["Continuity", 2, "Do you have a backup for your most important supplier?", "Line up a second option for your most important supplier."],
+  ["Continuity", 2, "Could someone else step in if a key person left tomorrow?", "Write down key jobs and train a backup for each."],
+  ["Continuity", 2, "Does your team know who leads and who speaks in a crisis?", "Name who leads and who speaks in a crisis."],
+  ["Excellence", 2, "Are your main processes written down and followed?", "Write down your main processes in a form people will use."],
+  ["Excellence", 1, "Do you measure performance against clear targets?", "Set a few clear targets and measure against them."],
+  ["Excellence", 2, "Are your policies up to date and easy to find?", "Update your policies and keep them in one place."],
+  ["Excellence", 2, "Are audit findings tracked until they are fixed?", "Track every audit finding until it is closed."],
+  ["Excellence", 2, "Have staff had risk or compliance training in the last year?", "Train your staff on risk and compliance every year."]
+];
+$("[data-quiz]").forEach(box => {
+  const first = box.innerHTML, KEY = "amandson-check", el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  let ans = [];
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(ans)); } catch {} };
+  const put = (...n) => { const d = el("div", "qi"); d.append(...n); box.replaceChildren(d); return d; };
+  const btn = (t, cls, fn) => { const b = el("button", cls, t); b.type = "button"; b.onclick = fn; return b; };
+  const start = () => { box.innerHTML = first; $("[data-start]", box)[0].onclick = () => ask(0, true); };
+  const ask = (i, focus) => {
+    if (i >= QUIZ.length) return result(focus);
+    const q = el("h3", "ask", QUIZ[i][2]), bar = el("div", "bar"), fill = el("i"), opts = el("div", "opts"), foot = el("p", "qn", `Question ${i + 1} of ${QUIZ.length}`);
+    q.tabIndex = -1; bar.setAttribute("aria-hidden", "true"); bar.append(fill); fill.style.width = i / QUIZ.length * 100 + "%";
+    ["Yes", "Partly", "No or not sure"].forEach((t, v) => opts.append(btn(t, "opt" + (ans[i] === v ? " on" : ""), () => { ans[i] = v; save(); ask(i + 1, true); })));
+    const back = btn(i ? "Back" : "Cancel", "link", () => i ? ask(i - 1, true) : (ans = [], save(), start()));
+    put(foot, bar, q, opts, back); requestAnimationFrame(() => fill.style.width = (i + 1) / QUIZ.length * 100 + "%"); if (focus) q.focus({ preventScroll: true });
   };
-  tabs.forEach((t, i) => { t.onclick = () => pick(i); t.onkeydown = e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const n = (i + d + tabs.length) % tabs.length; pick(n); tabs[n].focus(); } }; });
-  pick(0); new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { pick(0); o.disconnect(); } }, { threshold: .6 }).observe(dot.parentElement);
+  const share = list => Math.round(list.reduce((n, i) => n + ans[i] * QUIZ[i][1], 0) / list.reduce((n, i) => n + 2 * QUIZ[i][1], 0) * 100);
+  const result = focus => {
+    const all = QUIZ.map((_, i) => i), score = share(all), band = score < 25 ? "Low exposure" : score < 55 ? "Some exposure" : "High exposure";
+    const top = all.filter(i => ans[i]).sort((a, b) => ans[b] * QUIZ[b][1] - ans[a] * QUIZ[a][1] || a - b).slice(0, 3);
+    const big = el("p", "score"), num = el("b", "", String(score)); big.append(num, el("span", "", " out of 100")); big.tabIndex = -1;
+    const left = el("div"), right = el("div"); left.append(big, el("h3", "", band), el("p", "", "0 means well protected. 100 means very exposed."));
+    const areas = el("div", "lean");
+    ["Risk", "Continuity", "Excellence"].forEach(a => { const v = share(all.filter(i => QUIZ[i][0] === a)), row = el("div"), sp = el("span"), f = el("i"); row.append(el("small", "", a), sp, el("small", "", String(v))); sp.append(f); requestAnimationFrame(() => requestAnimationFrame(() => f.style.width = v + "%")); areas.append(row); });
+    left.append(areas); right.append(el("h3", "", top.length ? "Fix these first" : "Nothing stood out"));
+    if (top.length) { const ol = el("ol", "fixes"); top.forEach(i => ol.append(el("li", "", QUIZ[i][3]))); right.append(ol); } else right.append(el("p", "", "You answered yes to everything. A review can confirm it holds up in practice."));
+    const mail = el("a", "btn", "Talk it through with us"), body = `My self-assessment score: ${score} out of 100 (${band}).\n\nPriorities:\n${top.map(i => "- " + QUIZ[i][3]).join("\n")}\n\nMy company: `;
+    mail.href = `mailto:support@amandson.com?subject=${encodeURIComponent("Free discovery call")}&body=${encodeURIComponent(body)}`;
+    const acts = el("div", "acts"); acts.append(mail, btn("Start again", "btn ghost", () => { ans = []; save(); ask(0, true); })); right.append(acts);
+    const grid = el("div", "res"); grid.append(left, right); put(grid, el("p", "qn", "This is a quick guide, not an audit. Your answers stay in your browser unless you email them.")); if (focus) big.focus({ preventScroll: true });
+  };
+  try { ans = JSON.parse(sessionStorage.getItem(KEY)) || []; } catch {}
+  if (!Array.isArray(ans) || ans.length > QUIZ.length || ans.some(v => ![0, 1, 2].includes(v))) ans = [];
+  ans.length ? ask(ans.length) : start();
 });
 }

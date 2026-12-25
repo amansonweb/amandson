@@ -2,7 +2,7 @@
    To add one: copy a block, change the words, and save. The home page and the "Next" links update by themselves.
 
    name    what it's called
-   status  a short label, e.g. "On the App Store", "Coming soon", "Consulting"
+   status  a short label, e.g. "On the App Store", "Coming soon"
    text    one sentence
    page    where the card goes (copy product-template.html to start a new page)
    image   optional picture, e.g. "assets/my-product.jpg" (without one, the card shows the name)
@@ -16,29 +16,17 @@ const PRODUCTS = [
     scene: "radar"
   },
   {
-    name: "Dead Room",
+    name: "Zomgloom",
     status: "Coming soon",
     text: "Zombies are all around you. Shoot them to reach the next round.",
     page: "dead-room.html",
     scene: "zombies"
   },
-  /* OFF FOR NOW: risk management and training.
-     To bring them back, delete this line and the closing line below, then follow "Turning consulting back on" in README.md.
-
   {
-    name: "Risk management",
-    status: "Consulting",
-    text: "Find what could go wrong, and put a plan behind it.",
-    page: "consulting.html#risk",
-    scene: "risk"
-  },
-  {
-    name: "Training",
-    status: "Consulting",
-    text: "Teach your team to spot a problem early and handle it.",
-    page: "consulting.html#training",
-    scene: "train"
+    name: "Consulting",
+    status: "GCC, USA and online",
+    text: "Risk management, business continuity and training.",
+    page: "consulting.html",
+    scene: "curve"
   }
-
-  end of the part that is off */
 ];
